@@ -104,7 +104,7 @@ final class MarkdownTextView: NSTextView {
         }
     }
 
-    private func updateInsertionPoint() {
+    func updateInsertionPoint() {
         guard let window, window.isKeyWindow,
               window.firstResponder === self, isEditable,
               selectedRanges.count == 1

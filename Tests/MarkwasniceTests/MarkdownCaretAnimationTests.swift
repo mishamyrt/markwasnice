@@ -113,20 +113,16 @@ struct MarkdownCaretAnimationTests {
         #expect(!textView.isInsertionPointAnimating)
     }
 
-    @Test func selectionKeepsTheCaretAtItsActiveEnd() async throws {
+    @Test func selectionKeepsTheCaretAtItsActiveEnd() throws {
         let (editor, window) = makeEditor()
         defer { window.close() }
         let textView = editor.textView
         editor.layoutSubtreeIfNeeded()
         textView.setSelectedRange(NSRange(location: 5, length: 0))
 
-        func updateCaret() async throws {
-            _ = try renderText(textView)
-            await withCheckedContinuation { continuation in
-                DispatchQueue.main.async { continuation.resume() }
-            }
-        }
         func expectCaret(at location: Int) throws {
+            // Read the indicator and the expected rect within the same layout pass.
+            textView.updateInsertionPoint()
             let indicator = try #require(textView.subviews.flatMap(\.subviews)
                 .compactMap { $0 as? NSTextInsertionIndicator }.first)
             #expect(indicator.displayMode == .automatic)
@@ -141,9 +137,8 @@ struct MarkdownCaretAnimationTests {
             )
             expected.size.width = 2
             textView.advanceInsertionPointAnimation(at: CACurrentMediaTime() + 1)
-            #expect(indicator.superview?.frame == expected)
+            #expect(indicator.superview?.frame == expected, "Caret at character \(location)")
         }
-        try await updateCaret()
         try expectCaret(at: 5)
 
         // Extend, shrink, and cross the anchor with Shift+arrows.
@@ -156,7 +151,6 @@ struct MarkdownCaretAnimationTests {
                 modifiers: .shift,
                 in: textView
             )
-            try await updateCaret()
             try expectCaret(at: location)
             previousLocation = location
         }
@@ -170,13 +164,11 @@ struct MarkdownCaretAnimationTests {
             textView.setSelectedRanges(
                 [NSValue(range: selection)], affinity: .downstream, stillSelecting: true
             )
-            try await updateCaret()
             try expectCaret(at: location)
         }
         textView.setSelectedRanges(
             textView.selectedRanges, affinity: .upstream, stillSelecting: false
         )
-        try await updateCaret()
         try expectCaret(at: 5)
         window.makeFirstResponder(nil)
         let indicator = try #require(textView.subviews.flatMap(\.subviews)

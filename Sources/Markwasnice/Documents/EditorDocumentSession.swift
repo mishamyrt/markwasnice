@@ -32,7 +32,7 @@ final class EditorDocumentSession: ObservableObject, Identifiable,
     /// conflict alert when this callback is nil.
     var resolveFileConflict: ((URL) -> FileConflictResolution)?
     var findSearchMatches: @Sendable (String, String, EditorSearchOptions)
-        -> [NSRange] = {
+        async -> [NSRange] = {
             EditorSearchMatcher.matches(for: $0, in: $1, options: $2)
         }
 
@@ -1008,7 +1008,7 @@ final class EditorDocumentSession: ObservableObject, Identifiable,
             guard !Task.isCancelled else {
                 return
             }
-            let matches = findMatches(query, source, options)
+            let matches = await findMatches(query, source, options)
             await MainActor.run { [weak self] in
                 guard !Task.isCancelled, let self,
                       requestGeneration == searchGeneration,

@@ -79,14 +79,15 @@ struct EditorSearchPresentationTests {
     @Test(arguments: [false, true])
     func supersedingSearchCancelsTheWorker(closesSearch: Bool) async {
         let session = makeSession(text: "alpha beta")
-        let gate = DispatchSemaphore(value: 0)
+        let (gate, releaseGate) = AsyncStream<Void>.makeStream()
         let (events, continuation) = AsyncStream<Bool>.makeStream()
         session.findSearchMatches = { query, _, _ in
             guard query == "alpha" else {
                 return []
             }
             continuation.yield(false)
-            _ = gate.wait(timeout: .now() + 5)
+            var gateIterator = gate.makeAsyncIterator()
+            _ = await gateIterator.next()
             continuation.yield(Task.isCancelled)
             continuation.finish()
             return [NSRange(location: 0, length: 5)]
@@ -101,7 +102,7 @@ struct EditorSearchPresentationTests {
         } else {
             session.shellState.setSearchQuery("gamma")
         }
-        gate.signal()
+        releaseGate.finish()
 
         #expect(await iterator.next() == true)
         #expect(session.shellState.searchMatchCount == 0)
