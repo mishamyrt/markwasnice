@@ -191,7 +191,19 @@ final class MarkdownStyleApplier {
                 hangingIndentCharacterCount: 2
             )
         case .orderedList, .unorderedList:
-            applyLineMarkerStyle(Self.listMarkerRegex, range: range, string: string)
+            // Parsed nested list spans can start at the marker, past its indentation.
+            let lineStart = string.lineRange(
+                for: NSRange(location: range.location, length: 0)
+            ).location
+            let leadingRange = NSRange(location: lineStart, length: range.location - lineStart)
+            let nonIndent = string.rangeOfCharacter(
+                from: Self.nonIndentCharacters,
+                range: leadingRange
+            )
+            let scanRange = nonIndent.location == NSNotFound
+                ? NSUnionRange(leadingRange, range)
+                : range
+            applyLineMarkerStyle(Self.listMarkerRegex, range: scanRange, string: string)
         case .taskCheckbox:
             // Same colour a list marker gets, so "[ ] a" and "- [ ] a" read
             // alike; the span already covers just the brackets.
@@ -214,6 +226,8 @@ final class MarkdownStyleApplier {
             )
         }
     }
+
+    private static let nonIndentCharacters = CharacterSet(charactersIn: " \t").inverted
 
     private static let headingMarkerRegex = try! NSRegularExpression(
         pattern: #"^[ \t]*(#{1,6}[ \t]+)"#,

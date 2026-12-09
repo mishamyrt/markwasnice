@@ -365,6 +365,18 @@ struct EditorTypingStabilityTests {
         try harness.assertLocalStateMatchesParsedState()
     }
 
+    @Test(arguments: [
+        "- Parent\n  - ",
+        "1. Parent\n   1. ",
+        "- Parent\n\t- ",
+    ])
+    func typingInNestedListKeepsWrappedIndent(prefix: String) throws {
+        let source = prefix + String(repeating: "long nested item ", count: 8)
+        let harness = EditorHarness(source: source, settings: Self.settings)
+        harness.type("x", at: (source as NSString).range(of: "long").upperBound)
+        try harness.assertLocalStateMatchesParsedState()
+    }
+
     @Test func deletingInParagraphBeforeCodeBlockKeepsBlockRangesStable() throws {
         let source = """
         Paragraph before
