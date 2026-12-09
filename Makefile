@@ -22,8 +22,8 @@ APP_CONTENTS_DIR := $(APP_DIST)/Contents
 FRAMEWORKS_DIR := $(APP_CONTENTS_DIR)/Frameworks
 
 # Release
-VERSION := 1.0.0
-VERSION_BUNDLE := 1
+VERSION := 1.0.1
+VERSION_BUNDLE := 2
 
 # Installation paths
 APP_INSTALL_DIR := /Applications/$(APP_NAME).app

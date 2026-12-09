@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.1](https://github.com/mishamyrt/markwasnice/compare/v1.0.0..v1.0.1) - 2026-12-09
+
+### 🐛 Bug Fixes
+
+- Avoid nested lists jumps
+
 ## [1.0.0](https://github.com/mishamyrt/markwasnice/compare/..v1.0.0) - 2026-11-15
 
 ### 🚀 Features
