@@ -22,8 +22,8 @@ APP_CONTENTS_DIR := $(APP_DIST)/Contents
 FRAMEWORKS_DIR := $(APP_CONTENTS_DIR)/Frameworks
 
 # Release
-VERSION := 1.0.0
-VERSION_BUNDLE := 1
+VERSION := 1.0.2
+VERSION_BUNDLE := 3
 
 # Installation paths
 APP_INSTALL_DIR := /Applications/$(APP_NAME).app
@@ -170,7 +170,7 @@ publish:
 	@git add Makefile
 	@git commit -m "chore: release ${VERSION} 🔥"
 	@git tag "v${VERSION}"
-	@git-cliff -o CHANGELOG.md
+	@git-cliff --offline -o CHANGELOG.md
 	@git tag -d "v${VERSION}"
 	@git add CHANGELOG.md
 	@git commit --amend --no-edit
