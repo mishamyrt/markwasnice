@@ -35,7 +35,8 @@ let package = Package(
                 "Markwasnice",
                 .product(name: "Markdown", package: "swift-markdown"),
                 .product(name: "Rdktr", package: "rdktr"),
-            ]
+            ],
+            exclude: ["Resources/large_paste.md"]
         ),
     ]
 )
