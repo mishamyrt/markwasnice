@@ -13,8 +13,8 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-markdown.git", from: "0.9.0"),
-        .package(url: "https://github.com/mishamyrt/swift-typograf.git", from: "0.3.0"),
-        .package(url: "https://github.com/mishamyrt/rdktr.git", from: "0.1.3"),
+        .package(url: "https://github.com/mishamyrt/swift-typograf.git", from: "0.4.0"),
+        .package(url: "https://github.com/mishamyrt/rdktr.git", from: "0.1.4"),
     ],
     targets: [
         .executableTarget(

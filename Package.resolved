@@ -1,13 +1,13 @@
 {
-  "originHash" : "5e4187d7c92661f5eb1957c3be204854347349163338d076096ba73399a09169",
+  "originHash" : "b8fcf1270f4306bf2f7dcc97b7510f5ee7ef77f6e51a3e175a6c140f92321fd8",
   "pins" : [
     {
       "identity" : "rdktr",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/mishamyrt/rdktr.git",
       "state" : {
-        "revision" : "42887eb939adbf01de9f1c6d630d3f75992db3e1",
-        "version" : "0.1.3"
+        "revision" : "5bef19b9842432ed0b7d7bcaecf97da061ef4a25",
+        "version" : "0.1.4"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/mishamyrt/swift-typograf.git",
       "state" : {
-        "revision" : "e6bf936125a576d80952c3825e9a7fcca35b2649",
-        "version" : "0.3.0"
+        "revision" : "368956a4fb7fc63aa7375811369896ead50afed6",
+        "version" : "0.4.0"
       }
     }
   ],
