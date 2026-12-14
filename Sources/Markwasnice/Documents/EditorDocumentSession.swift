@@ -38,6 +38,7 @@ final class EditorDocumentSession: ObservableObject, Identifiable,
 
     private let stylingController: MarkdownStylingController
     private let onAutosaveNeeded: () -> Void
+    private var lastStatistics: DocumentStatisticsSnapshot?
     private var statisticsTask: Task<Void, Never>?
     private var selectionStatisticsTask: Task<Void, Never>?
     private var documentAnalysisTask: Task<Void, Never>?
@@ -273,6 +274,7 @@ final class EditorDocumentSession: ObservableObject, Identifiable,
 
     private func didChangeTextBuffer() {
         textGeneration &+= 1
+        statisticsTask?.cancel()
         cachedTextSnapshot = nil
         selectionStatisticsTask?.cancel()
         shellState.selectionStatistics = nil
@@ -298,7 +300,7 @@ final class EditorDocumentSession: ObservableObject, Identifiable,
             guard !Task.isCancelled else {
                 return
             }
-            let statistics = Self.statistics(in: selectedText)
+            let statistics = EditorTextStatistics.count(in: selectedText)
             await MainActor.run { [weak self] in
                 guard !Task.isCancelled, let self, textGeneration == generation else {
                     return
@@ -794,31 +796,32 @@ final class EditorDocumentSession: ObservableObject, Identifiable,
 
     private func scheduleStatistics(text: String) {
         statisticsTask?.cancel()
+        let previous = lastStatistics
         statisticsTask = Task.detached { [weak self] in
             try? await Task.sleep(for: .milliseconds(200))
             guard !Task.isCancelled else {
                 return
             }
 
-            let words = Self.wordCount(in: text)
-            let characters = text.count
-            let sentences = Self.sentenceCount(in: text)
+            let snapshot = DocumentStatisticsSnapshot(text: text, previous: previous)
             await MainActor.run { [weak self] in
-                guard !Task.isCancelled, let shellState = self?.shellState else {
+                guard !Task.isCancelled, let self else {
                     return
                 }
 
+                lastStatistics = snapshot
+                let counts = snapshot.counts
                 // @Published fires objectWillChange even for equal values;
                 // skip unchanged counts so typing doesn't invalidate the
                 // whole shell every debounce tick.
-                if shellState.wordCount != words {
-                    shellState.wordCount = words
+                if shellState.wordCount != counts.wordCount {
+                    shellState.wordCount = counts.wordCount
                 }
-                if shellState.characterCount != characters {
-                    shellState.characterCount = characters
+                if shellState.characterCount != counts.characterCount {
+                    shellState.characterCount = counts.characterCount
                 }
-                if shellState.sentenceCount != sentences {
-                    shellState.sentenceCount = sentences
+                if shellState.sentenceCount != counts.sentenceCount {
+                    shellState.sentenceCount = counts.sentenceCount
                 }
             }
         }
@@ -841,31 +844,6 @@ final class EditorDocumentSession: ObservableObject, Identifiable,
 
     private var fullScreenSearchChromeHeight: CGFloat {
         shellState.isSearchPresented ? shellState.searchBarHeight : 0
-    }
-
-    nonisolated private static func wordCount(in text: String) -> Int {
-        text.split { character in
-            character.isWhitespace || character.isPunctuation
-        }.count
-    }
-
-    nonisolated static func sentenceCount(in text: String) -> Int {
-        var count = 0
-        text.enumerateSubstrings(
-            in: text.startIndex ..< text.endIndex,
-            options: [.bySentences, .substringNotRequired]
-        ) { _, _, _, _ in
-            count += 1
-        }
-        return count
-    }
-
-    nonisolated private static func statistics(in text: String) -> EditorTextStatistics {
-        EditorTextStatistics(
-            characterCount: text.count,
-            wordCount: wordCount(in: text),
-            sentenceCount: sentenceCount(in: text)
-        )
     }
 
     private func showChrome() {

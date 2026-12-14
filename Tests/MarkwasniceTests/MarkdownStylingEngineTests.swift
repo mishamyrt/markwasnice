@@ -380,6 +380,44 @@ struct MarkdownStylingEngineTests {
         ).isEmpty)
     }
 
+    @Test
+    func indexedLookupsMatchFullScanWithOverlappingAndNestedSpans() {
+        let spans = [
+            ResolvedMarkdownStyleSpan(
+                range: NSRange(location: 0, length: 3),
+                kind: .heading
+            ),
+            ResolvedMarkdownStyleSpan(
+                range: NSRange(location: 4, length: 12),
+                kind: .blockQuote
+            ),
+            ResolvedMarkdownStyleSpan(
+                range: NSRange(location: 4, length: 3),
+                kind: .strong
+            ),
+            ResolvedMarkdownStyleSpan(
+                range: NSRange(location: 6, length: 0),
+                kind: .emphasis
+            ),
+            ResolvedMarkdownStyleSpan(
+                range: NSRange(location: 9, length: 9),
+                kind: .inlineCode
+            ),
+        ]
+        let index = MarkdownStylingEngine.SpanIndex(orderedSpans: spans)
+        for start in 0 ... 20 {
+            for length in 0 ... 20 {
+                let range = NSRange(location: start, length: length)
+                let expected = spans
+                    .filter { NSIntersectionRange($0.range, range).length > 0 }
+                #expect(index.spansForRange(range) == expected)
+            }
+        }
+
+        let empty = MarkdownStylingEngine.SpanIndex(orderedSpans: [])
+        #expect(empty.spansForRange(NSRange(location: 0, length: 1)).isEmpty)
+    }
+
     // MARK: - documentOrdered
 
     @Test

@@ -1651,6 +1651,7 @@ final class MarkdownEditorView: NSView, NSTextViewDelegate,
             // below, and the guards above already abandon the pass whenever
             // the document changed underneath it.
             let string = sourceCharacters
+            let index = MarkdownStylingEngine.SpanIndex(orderedSpans: spans)
             while !pendingFullStyleRanges.isEmpty {
                 guard !Task.isCancelled,
                       generation == styleGeneration,
@@ -1671,7 +1672,7 @@ final class MarkdownEditorView: NSView, NSTextViewDelegate,
                 )
                 applyStyles(
                     in: range,
-                    spans: MarkdownStylingEngine.spansForRange(range, from: spans)
+                    spans: index.spansForRange(range)
                 )
                 await Task.yield()
             }

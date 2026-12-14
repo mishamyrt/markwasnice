@@ -55,8 +55,28 @@ struct StatusBarStatisticsTests {
     @Test func countsEnglishAndRussianSentences() {
         let text = "One sentence. Это второе! Is this the third?"
 
-        #expect(EditorDocumentSession.sentenceCount(in: text) == 3)
-        #expect(EditorDocumentSession.sentenceCount(in: "") == 0)
+        #expect(EditorTextStatistics.count(in: text).sentenceCount == 3)
+        #expect(EditorTextStatistics.count(in: "").sentenceCount == 0)
+    }
+
+    @Test func incrementalCountsMatchFullCountsAcrossEdits() {
+        // Leave enough unchanged lines to exercise the incremental path.
+        let padding = String(repeating: "A sentence. Ещё одна!\n", count: 10)
+        var snapshot = DocumentStatisticsSnapshot(text: "")
+        for middle in [
+            "Hello world!", "Hello\nworld!", "Hello\r\nworld!", "Helloworld!",
+            "Привет! Как дела?", "Привет! Как дела?", "👩‍💻 кофе", "👩‍💻 кофе\u{301}",
+            "👩‍🚀 кофе\u{301}", "One.\u{2028}Two.", "One.\u{2029}Two.", "",
+        ] {
+            let text = padding + middle + padding
+            snapshot = DocumentStatisticsSnapshot(text: text, previous: snapshot)
+            #expect(snapshot.counts == EditorTextStatistics.count(in: text))
+        }
+
+        for text in ["Я" + padding + padding, "Я" + padding + padding + "!", "", "Hi."] {
+            snapshot = DocumentStatisticsSnapshot(text: text, previous: snapshot)
+            #expect(snapshot.counts == EditorTextStatistics.count(in: text))
+        }
     }
 
     @Test func usesConfiguredReadingAndSpeakingSpeeds() {

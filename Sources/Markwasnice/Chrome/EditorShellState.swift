@@ -1,11 +1,5 @@
 import SwiftUI
 
-struct EditorTextStatistics: Equatable, Sendable {
-    let characterCount: Int
-    let wordCount: Int
-    let sentenceCount: Int
-}
-
 @MainActor
 final class EditorShellState: ObservableObject {
     static let toolbarRevealHeight: CGFloat = 60

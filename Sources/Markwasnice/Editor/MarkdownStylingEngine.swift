@@ -183,16 +183,50 @@ enum MarkdownStylingEngine {
             .map(\.element)
     }
 
-    /// The spans intersecting `range`. Expects `spans` in document order (see
-    /// documentOrdered(_:)) so the scan can stop at the first span starting at
-    /// or after the range end instead of walking the whole document's spans on
-    /// every restyled chunk. The other end cannot be skipped the same way:
-    /// container spans (code blocks, quotes, lists, frontmatter) start well
-    /// before their contents, so span ends are not monotonic and a search over
-    /// them would drop an enclosing span.
+    /// Reused across the chunks of a full styling pass. The spans must be
+    /// in document order. Their ends can go backwards inside a container,
+    /// but the largest end seen so far only ever increases.
+    struct SpanIndex {
+        private let spans: [ResolvedMarkdownStyleSpan]
+        private let maximumEnds: [Int]
+
+        init(orderedSpans: [ResolvedMarkdownStyleSpan]) {
+            spans = orderedSpans
+            var end = 0
+            maximumEnds = orderedSpans.map { span in
+                end = max(end, NSMaxRange(span.range))
+                return end
+            }
+        }
+
+        func spansForRange(_ range: NSRange) -> [ResolvedMarkdownStyleSpan] {
+            var low = 0
+            var high = maximumEnds.count
+            while low < high {
+                let middle = (low + high) / 2
+                if maximumEnds[middle] <= range.location {
+                    low = middle + 1
+                } else {
+                    high = middle
+                }
+            }
+
+            return MarkdownStylingEngine.intersections(range, in: spans[low...])
+        }
+    }
+
+    /// One-off lookups avoid building an index. Document order lets both
+    /// paths stop at the first span starting at or past the range end.
     static func spansForRange(
         _ range: NSRange,
         from spans: [ResolvedMarkdownStyleSpan]
+    ) -> [ResolvedMarkdownStyleSpan] {
+        intersections(range, in: spans[...])
+    }
+
+    private static func intersections(
+        _ range: NSRange,
+        in spans: ArraySlice<ResolvedMarkdownStyleSpan>
     ) -> [ResolvedMarkdownStyleSpan] {
         let upperBound = NSMaxRange(range)
         var result: [ResolvedMarkdownStyleSpan] = []
