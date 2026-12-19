@@ -31,8 +31,6 @@ enum MarkdownContinuationCommand {
     )
 
     /// The caret's line and the text from the line start up to the caret.
-    /// Anchored at `location - 1` so a caret sitting right after a newline
-    /// resolves to the line it just finished, not the empty next one.
     private struct CaretLineContext {
         let lineRange: NSRange
         let caretLocation: Int
@@ -84,9 +82,8 @@ enum MarkdownContinuationCommand {
         in nsString: NSString,
         caretLocation location: Int
     ) -> CaretLineContext {
-        let lineLocation = location > 0 ? location - 1 : 0
         let lineRange = nsString.lineRange(for: NSRange(
-            location: lineLocation,
+            location: location,
             length: 0
         ))
         let prefixRange = NSRange(
@@ -190,7 +187,7 @@ enum MarkdownContinuationCommand {
             }
             line = caretLineContext(
                 in: nsString,
-                caretLocation: line.lineRange.location
+                caretLocation: line.lineRange.location - 1
             )
         }
     }

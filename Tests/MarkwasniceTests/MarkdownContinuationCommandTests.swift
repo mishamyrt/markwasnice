@@ -271,17 +271,15 @@ struct MarkdownContinuationCommandTests {
         #expect(edit.selectedRange == NSRange(location: 1, length: 0))
     }
 
-    @Test func caretRightAfterNewlineResolvesToPreviousLine() throws {
-        let text = "- item\nplain"
-        // Caret at the start of "plain" — right after the newline. The
-        // location - 1 anchor resolves to the "- item" line, so Enter there
-        // continues the list.
-        let edit = try #require(MarkdownContinuationCommand.edit(
-            in: text as NSString,
-            selectedRange: NSRange(location: 7, length: 0)
-        ))
+    @Test(arguments: ["", "plain", "\nafter"])
+    func enterAtLineStartDoesNotRepeatPreviousMarker(suffix: String) {
+        let list = "- раз\n- два\n"
+        let edit = MarkdownContinuationCommand.edit(
+            in: (list + suffix) as NSString,
+            selectedRange: NSRange(location: list.utf16.count, length: 0)
+        )
 
-        #expect(edit.replacementString == "\n- ")
+        #expect(edit == nil)
     }
 
     @Test func plainTextProducesNoEdit() {
