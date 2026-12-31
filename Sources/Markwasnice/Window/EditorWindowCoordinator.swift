@@ -111,6 +111,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
     private var contentLayoutObservation: NSKeyValueObservation?
     private var titleCancellable: AnyCancellable?
     private var systemChromeVisibilityCancellable: AnyCancellable?
+    private(set) var tabFocusAnnouncement: DispatchWorkItem?
     private var isTabChromeRefreshPending = false
     private var didConfigure = false
 
@@ -401,6 +402,35 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
 
         appState?.activate(session)
         appState?.noteSelectedTabChanged()
+
+        guard let window, let group = window.tabGroup, group.windows.count > 1 else {
+            return
+        }
+
+        // OmniWM 0.9.7 can miss focus changes while matching replacement
+        // windows. Reannounce the selected tab after its 150 ms grace period.
+        let announcement = DispatchWorkItem { [weak window, weak group] in
+            guard let window, NSApp.isActive, window.isKeyWindow,
+                  let group, group.selectedWindow === window, group.windows.count > 1,
+                  !NSRunningApplication.runningApplications(
+                      withBundleIdentifier: "com.barut.OmniWM"
+                  ).isEmpty
+            else {
+                return
+            }
+            NSAccessibility.post(
+                element: NSApplication.shared, notification: .focusedWindowChanged
+            )
+        }
+        tabFocusAnnouncement = announcement
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + .milliseconds(200), execute: announcement
+        )
+    }
+
+    func windowDidResignKey(_: Notification) {
+        tabFocusAnnouncement?.cancel()
+        tabFocusAnnouncement = nil
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {

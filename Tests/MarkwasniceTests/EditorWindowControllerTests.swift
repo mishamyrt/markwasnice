@@ -108,6 +108,37 @@ struct EditorWindowControllerTests {
     }
 
     @Test
+    func leavingATabCancelsItsPendingFocusAnnouncement() async throws {
+        let appState = makeAppState()
+        let coordinator = EditorWindowCoordinator(appState: appState)
+        await coordinator.start()
+        let window = try #require(appState.sessions.values.first?.editorView.window)
+        defer {
+            for tab in window.tabGroup?.windows ?? [window] {
+                tab.close()
+            }
+        }
+        let controller = try #require(window.windowController as? EditorWindowController)
+        let becameKey = Notification(
+            name: NSWindow.didBecomeKeyNotification,
+            object: window
+        )
+        controller.windowDidBecomeKey(becameKey)
+        #expect(controller.tabFocusAnnouncement == nil)
+
+        appState.requestNewTab(attachedTo: window)
+        window.tabGroup?.selectedWindow = window
+        controller.windowDidBecomeKey(becameKey)
+        let pending = try #require(controller.tabFocusAnnouncement)
+        #expect(!pending.isCancelled)
+
+        controller.windowDidResignKey(
+            Notification(name: NSWindow.didResignKeyNotification, object: window)
+        )
+        #expect(pending.isCancelled)
+    }
+
+    @Test
     func nativeNewTabActionQueuesAWindowAttachedToItsControllerWindow() throws {
         let appState = makeAppState()
         let window = NSWindow()
